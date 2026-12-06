@@ -683,13 +683,15 @@ impl Dock {
             || matches!(self.edge, DockEdge::Top if at.y <= self.monitor.top + near)
     }
 
-    /// Whether the app in front has been enlarged over this screen: maximized to it (Glance's own windows are no
-    /// app to give way to). Where one has, the dock keeps out of its way and tucks as `auto_hide` does, the pointer
-    /// at the edge calling it out again (see `peek`).
+    /// Whether the app in front holds this screen: maximized to it, or covering it as a fullscreen game does
+    /// (exclusive or borderless — a game's window wears no maximized title bar, and Windows marks no exclusive one
+    /// as zoomed, so the cover alone is what shows it). Glance's own windows are no app to give way to. Where one
+    /// holds the screen, the dock keeps out of its way and tucks as `auto_hide` does, the pointer at the edge
+    /// calling it out again (see `peek`).
     fn enlarged(&self) -> bool {
         unsafe {
             let front = GetForegroundWindow();
-            if front.is_invalid() || !IsZoomed(front).as_bool() {
+            if front.is_invalid() {
                 return false;
             }
             let mut pid = 0u32;
@@ -706,6 +708,7 @@ impl Dock {
                 y: (place.top + place.bottom) / 2,
             };
             screen_of(MonitorFromPoint(middle, MONITOR_DEFAULTTONEAREST)).1 == self.monitor
+                && (IsZoomed(front).as_bool() || crate::presents::fills_on(front, self.monitor))
         }
     }
 

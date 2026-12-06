@@ -516,8 +516,9 @@ fn covers_its_screen(window: HWND) -> bool {
     }
 }
 
-/// Whether `window` covers `screen` (its monitor's) as a game's does (see `fills`).
-fn fills_on(window: HWND, screen: RECT) -> bool {
+/// Whether `window` covers `screen` (its monitor's) as a game's does (see `fills`). Asked of by the dock too,
+/// which gives way to what holds its screen (see `crate::dock::Dock::enlarged`).
+pub(crate) fn fills_on(window: HWND, screen: RECT) -> bool {
     unsafe {
         let mut rect = RECT::default();
         let captioned = GetWindowLongW(window, GWL_STYLE) as u32 & WS_CAPTION.0 == WS_CAPTION.0;
