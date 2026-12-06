@@ -23,8 +23,8 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetCursorPos, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId, IsZoomed,
-    KillTimer, SetTimer, SetWindowPos, HWND_TOPMOST, IDC_ARROW, IDC_HAND, SWP_NOACTIVATE,
+    GetClassNameW, GetCursorPos, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId,
+    IsZoomed, KillTimer, SetTimer, SetWindowPos, HWND_TOPMOST, IDC_ARROW, IDC_HAND, SWP_NOACTIVATE,
     SWP_NOMOVE, SWP_NOSIZE,
 };
 
@@ -692,6 +692,14 @@ impl Dock {
         unsafe {
             let front = GetForegroundWindow();
             if front.is_invalid() {
+                return false;
+            }
+            // (The desktop itself wears the screen's whole with no title bar either, holding the foreground when
+            // nothing else does: the shell's own, no app — and no game — to give way to.)
+            let mut class = [0u16; 64];
+            let held = GetClassNameW(front, &mut class).max(0) as usize;
+            let name = String::from_utf16_lossy(&class[..held.min(class.len())]);
+            if name == "Progman" || name == "WorkerW" {
                 return false;
             }
             let mut pid = 0u32;
